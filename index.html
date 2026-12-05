@@ -283,6 +283,7 @@
       <div class="filters" style="margin-bottom:14px;">
         <select id="f-ladder-year" aria-label="Jersey ladder season"><option value="">All-time</option></select>
         <select id="f-ladder-comp" aria-label="Jersey ladder competition"><option value="">All competitions</option></select>
+        <select id="f-ladder-jersey" aria-label="Jersey ladder jersey type"><option value="">Any jersey</option></select>
       </div>
       <div class="list-scroll" style="max-height:480px;">
         <table>
@@ -660,6 +661,7 @@ const ladderToggle = document.getElementById('ladder-toggle');
 const ladderBody = document.getElementById('ladder-body');
 const fLadderYear = document.getElementById('f-ladder-year');
 const fLadderComp = document.getElementById('f-ladder-comp');
+const fLadderJersey = document.getElementById('f-ladder-jersey');
 const ladderTbody = document.getElementById('ladder-tbody');
 const ladderHeading = document.getElementById('ladder-heading');
 
@@ -833,6 +835,7 @@ function populateFacets(){
   // NBA Cup group-stage games are logged with their own comp value - separated out here so
   // they don't silently pad a jersey's regular-season ladder totals.
   fillSelect(fLadderComp, uniqueSorted(MATCHES, m => m.comp), 'All competitions');
+  fillSelect(fLadderJersey, sortJerseyNames([...new Set(MATCHES.flatMap(m => [m.homeJersey, m.awayJersey]).filter(Boolean))]), 'Any jersey');
 
   // When a team is picked, only that team's own side counts - not whatever the opponent wore that game.
   const jerseyScope = MATCHES.filter(facetPredicate('jersey'));
@@ -1098,11 +1101,14 @@ function renderJerseyLadder(){
   });
   list.sort((a,b) => b.pts - a.pts || b.pd - a.pd || b.w - a.w || b.gp - a.gp || b.pf - a.pf);
 
-  if(list.length === 0){
+  const jerseyFilter = fLadderJersey.value;
+  const display = jerseyFilter ? list.filter(r => r.jersey === jerseyFilter) : list;
+
+  if(display.length === 0){
     ladderTbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--text-dim);padding:16px;">No results for this selection.</td></tr>`;
     return;
   }
-  ladderTbody.innerHTML = list.map((r, i) => `
+  ladderTbody.innerHTML = display.map((r, i) => `
     <tr>
       <td style="text-align:left">${i+1}</td>
       <td style="text-align:left">${r.team}</td>
@@ -1182,6 +1188,7 @@ ladderToggle.addEventListener('click', () => {
 });
 fLadderYear.addEventListener('change', renderJerseyLadder);
 fLadderComp.addEventListener('change', renderJerseyLadder);
+fLadderJersey.addEventListener('change', renderJerseyLadder);
 
 // Left/right arrow keys step through the current match list, same as the
 // prev/next buttons - skipped while typing in a filter so it doesn't
